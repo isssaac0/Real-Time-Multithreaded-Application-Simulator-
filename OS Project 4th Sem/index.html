@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Thread Simulation Lab</title>
+
+<link rel="stylesheet" href="style.css">
+
+</head>
+<body>
+
+<!-- 🌌 Background Canvas -->
+
+<canvas id="bgCanvas"></canvas>
+
+<div class="app-container">
+
+```
+<!-- 🔷 HEADER -->
+<header class="header">
+    <div class="title-section">
+        <h1>⚙ Advanced Multithreading Simulator</h1>
+        <p class="subtitle">
+            Thread Scheduling • Synchronization • Deadlock Detection • Wait-For Graph
+        </p>
+    </div>
+
+    <div class="status-panel">
+        <div class="status-box">
+            <span>Status:</span>
+            <span id="systemStatus">Idle</span>
+        </div>
+
+        <div class="status-box">
+            <span>Mode:</span>
+            <span id="modeStatus">FCFS</span>
+        </div>
+
+        <div class="status-box">
+            <span>Deadlock:</span>
+            <span id="deadlockStatus">OFF</span>
+        </div>
+    </div>
+</header>
+
+<!-- 🎛 CONTROLS -->
+<section class="controls-panel">
+
+    <div class="control-group">
+        <h3>Scheduling</h3>
+        <button onclick="setScheduling('fcfs')">FCFS</button>
+        <button onclick="setScheduling('rr')">Round Robin</button>
+    </div>
+
+    <div class="control-group">
+        <h3>Synchronization</h3>
+        <button onclick="toggleSemaphore()">Lock Resource</button>
+        <button onclick="toggleDeadlock()">Simulate Deadlock</button>
+    </div>
+
+    <div class="control-group">
+        <h3>Simulation</h3>
+        <button onclick="startSimulation()">Start</button>
+        <button onclick="resetSimulation()">Reset</button>
+    </div>
+
+    <div class="control-group">
+        <h3>Speed Control</h3>
+        <input type="range" min="200" max="2000" value="1000" id="speedSlider">
+    </div>
+
+</section>
+
+<!-- 🧠 MAIN SIMULATION AREA -->
+<main class="main-grid">
+
+    <!-- 🧵 THREAD PANEL -->
+    <section class="panel threads-panel">
+        <h2>Threads</h2>
+
+        <div class="thread-states">
+            <span class="state new">New</span>
+            <span class="state ready">Ready</span>
+            <span class="state running">Running</span>
+            <span class="state waiting">Waiting</span>
+            <span class="state terminated">Terminated</span>
+        </div>
+
+        <div id="threadsContainer" class="threads-container"></div>
+    </section>
+
+    <!-- ⚙ CPU PANEL -->
+    <section class="panel cpu-panel">
+        <h2>CPU</h2>
+
+        <div class="cpu-wrapper">
+            <div class="cpu-core" id="cpu">
+                <span>CPU</span>
+            </div>
+        </div>
+
+        <div class="scheduler-info">
+            <p><strong>Algorithm:</strong> <span id="algoDisplay">FCFS</span></p>
+        </div>
+    </section>
+
+    <!-- 🔐 MONITOR PANEL -->
+    <section class="panel monitor-panel">
+        <h2>Critical Section</h2>
+
+        <div class="monitor-box" id="monitor">
+            Waiting...
+        </div>
+
+        <p class="note">
+            Only one thread can enter this section at a time.
+        </p>
+    </section>
+
+    <!-- ⚠ DEADLOCK PANEL -->
+    <section class="panel deadlock-panel">
+        <h2>Deadlock Monitor</h2>
+
+        <div class="deadlock-status-box" id="deadlockBox">
+            No Deadlock
+        </div>
+
+        <h3>Wait-for Graph</h3>
+        <div class="graph-box" id="graphBox">
+            Graph will appear here...
+        </div>
+    </section>
+
+</main>
+
+<!-- 📊 LOGS -->
+<section class="logs-section">
+    <h2>System Logs</h2>
+
+    <div class="logs-container" id="logs">
+        <p>System initialized...</p>
+    </div>
+</section>
+
+<!-- 🔻 FOOTER -->
+<footer class="footer">
+    <p>Operating Systems Simulation • Research Visualization Project</p>
+</footer>
+```
+
+</div>
+
+<!-- JS -->
+
+<script src="script.js"></script>
+
+</body>
+</html>
+
+
