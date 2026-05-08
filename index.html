@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Advanced Multithreading Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0c10;
+    --bg2: #0f1218;
+    --bg3: #161b24;
+    --bg4: #1e2530;
+    --border: #252d3a;
+    --border2: #2e3848;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --green: #10b981;
+    --green2: #34d399;
+    --yellow: #f59e0b;
+    --yellow2: #fbbf24;
+    --red: #ef4444;
+    --red2: #f87171;
+    --purple: #8b5cf6;
+    --purple2: #a78bfa;
+    --cyan: #06b6d4;
+    --cyan2: #22d3ee;
+    --orange: #f97316;
+    --orange2: #fb923c;
+    --pink: #ec4899;
+    --glow-blue: 0 0 20px rgba(59,130,246,0.3);
+    --glow-green: 0 0 20px rgba(16,185,129,0.3);
+    --glow-red: 0 0 20px rgba(239,68,68,0.3);
+    --glow-yellow: 0 0 20px rgba(245,158,11,0.3);
+    --glow-purple: 0 0 20px rgba(139,92,246,0.3);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'Space Grotesk', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  
+  /* Header */
+  header {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 24px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: -0.3px;
+  }
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: linear-gradient(135deg, var(--accent), var(--purple));
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+  }
+  .header-controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .btn {
+    padding: 6px 16px;
+    border-radius: 6px;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 500;
+  }
+  .btn:hover { background: var(--bg4); border-color: var(--border2); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover { background: var(--accent2); border-color: var(--accent2); }
+  .btn-danger { background: var(--red); border-color: var(--red); color: #fff; }
+  .btn-danger:hover { background: var(--red2); border-color: var(--red2); }
+  .btn-success { background: var(--green); border-color: var(--green); color: #fff; }
+  .btn-success:hover { background: var(--green2); border-color: var(--green2); }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  
+  /* Speed control */
+  .speed-control {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .speed-control input[type=range] {
+    width: 80px;
+    accent-color: var(--accent);
+  }
+  
+  /* Layout */
+  .layout {
+    display: grid;
+    grid-template-columns: 260px 1fr 300px;
+    grid-template-rows: auto 1fr;
+    height: calc(100vh - 56px);
+    overflow: hidden;
+  }
+  
+  /* Tabs */
+  .tab-bar {
+    grid-column: 1/-1;
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    padding: 0 16px;
+    gap: 2px;
+  }
+  .tab {
+    padding: 10px 18px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text2);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent2); border-bottom-color: var(--accent); }
+  .tab-badge {
+    background: var(--red);
+    color: #fff;
+    font-size: 10px;
+    padding: 1px 5px;
+    border-radius: 10px;
+    display: none;
+  }
+  .tab-badge.show { display: inline-block; }
+  
+  /* Panels */
+  .panel-left {
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-main {
+    background: var(--bg);
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .panel-right {
+    background: var(--bg2);
+    border-left: 1px solid var(--border);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+  
+  /* Section headers */
+  .section-header {
+    padding: 12px 16px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    border-bottom: 1px solid var(--border);
+  }
+  
+  /* Thread list */
+  .thread-item {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: background 0.1s;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .thread-item:hover { background: var(--bg3); }
+  .thread-item.selected { background: rgba(59,130,246,0.1); border-left: 2px solid var(--accent); }
+  .thread-item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .thread-name {
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .thread-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .thread-state {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .state-running { background: rgba(16,185,129,0.15); color: var(--green2); }
+  .state-ready { background: rgba(59,130,246,0.15); color: var(--accent2); }
+  .state-blocked { background: rgba(239,68,68,0.15); color: var(--red2); }
+  .state-waiting { background: rgba(245,158,11,0.15); color: var(--yellow2); }
+  .state-terminated { background: rgba(100,116,139,0.15); color: var(--text3); }
+  .thread-progress {
+    height: 3px;
+    background: var(--bg4);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .thread-progress-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s;
+  }
+  .thread-meta {
+    display: flex;
+    gap: 10px;
+    font-size: 10px;
+    color: var(--text3);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  
+  /* Gantt chart area */
+  .gantt-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .gantt-header {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .gantt-body {
+    padding: 12px;
+    overflow-x: auto;
+  }
+  canvas { display: block; }
+  
+  /* Resource grid */
+  .resource-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .resource-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+  }
+  .resource-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .resource-name {
+    font-size: 12px;
+    font-weight: 600;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .resource-type-badge {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+  .badge-semaphore { background: rgba(139,92,246,0.15); color: var(--purple2); }
+  .badge-mutex { background: rgba(6,182,212,0.15); color: var(--cyan2); }
+  .badge-monitor { background: rgba(249,115,22,0.15); color: var(--orange2); }
+  
+  /* Semaphore visual */
+  .semaphore-visual {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 8px 0;
+  }
+  .sem-slot {
+    width: 20px; height: 20px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    transition: all 0.3s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    color: var(--text3);
+  }
+  .sem-slot.occupied {
+    background: rgba(139,92,246,0.3);
+    border-color: var(--purple);
+    color: var(--purple2);
+  }
+  .sem-value {
+    font-size: 20px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--purple2);
+    margin-left: auto;
+  }
+  
+  /* Wait queue */
+  .wait-queue {
+    display: flex;
+    gap: 4px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .queue-thread {
+    font-size: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text2);
+    animation: pulse-wait 1.5s ease-in-out infinite;
+  }
+  @keyframes pulse-wait {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+  
+  /* WFG Canvas area */
+  .wfg-container {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .wfg-header {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  
+  /* Critical section */
+  .cs-visual {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .cs-zone {
+    border: 2px dashed var(--border2);
+    border-radius: 8px;
+    padding: 12px;
+    margin: 10px 0;
+    position: relative;
+    min-height: 60px;
+    transition: border-color 0.3s, background 0.3s;
+  }
+  .cs-zone.active {
+    border-color: var(--green);
+    background: rgba(16,185,129,0.05);
+    box-shadow: var(--glow-green);
+  }
+  .cs-zone.locked {
+    border-color: var(--red);
+    background: rgba(239,68,68,0.05);
+  }
+  .cs-label {
+    position: absolute;
+    top: -10px;
+    left: 12px;
+    background: var(--bg2);
+    padding: 0 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .cs-threads {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+  }
+  .cs-thread-chip {
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  
+  /* Log panel */
+  .log-panel {
+    flex: 1;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    overflow-y: auto;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    background: var(--bg);
+  }
+  .log-entry {
+    display: flex;
+    gap: 8px;
+    padding: 3px 6px;
+    border-radius: 3px;
+    line-height: 1.5;
+  }
+  .log-entry:hover { background: var(--bg3); }
+  .log-time { color: var(--text3); flex-shrink: 0; }
+  .log-thread-id { flex-shrink: 0; }
+  .log-msg { color: var(--text2); }
+  .log-info .log-msg { color: var(--accent2); }
+  .log-success .log-msg { color: var(--green2); }
+  .log-warn .log-msg { color: var(--yellow2); }
+  .log-error .log-msg { color: var(--red2); }
+  .log-deadlock .log-msg { color: var(--red2); font-weight: 600; }
+  .log-critical .log-msg { color: var(--purple2); }
+  
+  /* Deadlock alert */
+  .deadlock-alert {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid var(--red);
+    border-radius: 8px;
+    padding: 12px 16px;
+    display: none;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--glow-red);
+    animation: alert-pulse 2s ease-in-out infinite;
+  }
+  .deadlock-alert.show { display: flex; }
+  @keyframes alert-pulse {
+    0%, 100% { box-shadow: 0 0 10px rgba(239,68,68,0.2); }
+    50% { box-shadow: 0 0 25px rgba(239,68,68,0.5); }
+  }
+  .alert-icon { font-size: 20px; }
+  .alert-text { flex: 1; }
+  .alert-title { font-weight: 600; color: var(--red2); font-size: 13px; }
+  .alert-detail { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  
+  /* Stats row */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .stat-label {
+    font-size: 10px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-top: 3px;
+  }
+  
+  /* Config panel */
+  .config-section { padding: 12px; border-bottom: 1px solid var(--border); }
+  .config-label {
+    font-size: 11px;
+    color: var(--text2);
+    margin-bottom: 6px;
+    font-weight: 500;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .config-value {
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent2);
+    font-size: 12px;
+  }
+  select, input[type=range], input[type=number] {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 5px;
+    color: var(--text);
+    padding: 5px 8px;
+    font-size: 12px;
+    font-family: 'Space Grotesk', sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  select:hover, input:hover { border-color: var(--border2); }
+  select:focus, input:focus { border-color: var(--accent); }
+  input[type=range] { padding: 2px 0; accent-color: var(--accent); cursor: pointer; }
+  
+  /* Scheduling algo tabs */
+  .algo-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .algo-tab {
+    padding: 5px 11px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1px solid var(--border2);
+    background: var(--bg3);
+    color: var(--text2);
+    transition: all 0.15s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .algo-tab.active {
+    background: rgba(59,130,246,0.2);
+    border-color: var(--accent);
+    color: var(--accent2);
+  }
+  .algo-tab:hover { color: var(--text); }
+  
+  /* Priority bar */
+  .priority-indicator {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+  }
+  .prio-pip {
+    width: 5px; height: 10px;
+    border-radius: 2px;
+    background: var(--bg4);
+    transition: background 0.2s;
+  }
+  .prio-pip.filled { background: var(--accent); }
+  
+  /* Timeline tracks */
+  .timeline-section {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  
+  /* Info tooltip */
+  .info-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 4px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text3);
+  }
+  
+  /* Tab content */
+  .tab-content { display: none; }
+  .tab-content.active { display: flex; flex-direction: column; gap: 14px; }
+  
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  
+  /* Add thread form */
+  .add-thread-form {
+    padding: 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  
+  /* Animations */
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  .fade-in { animation: fadeIn 0.2s ease; }
+  
+  /* Context switch indicator */
+  .ctx-switch {
+    position: fixed;
+    top: 70px;
+    right: 20px;
+    background: rgba(245,158,11,0.15);
+    border: 1px solid var(--yellow);
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--yellow2);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 200;
+  }
+  .ctx-switch.show { opacity: 1; }
+  
+  /* Quantum visualizer */
+  .quantum-bar {
+    height: 6px;
+    background: var(--bg4);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 6px 0;
+  }
+  .quantum-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.1s linear;
+  }
+  
+  /* CPU cores display */
+  .cpu-cores {
+    display: flex;
+    gap: 8px;
+  }
+  .cpu-core {
+    flex: 1;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+  }
+  .cpu-core-label {
+    font-size: 9px;
+    color: var(--text3);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 4px;
+  }
+  .cpu-core-thread {
+    font-size: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    min-height: 18px;
+  }
+  .cpu-core.busy {
+    border-color: var(--green);
+    background: rgba(16,185,129,0.08);
+  }
+  .cpu-core.idle {
+    border-color: var(--border);
+  }
+  
+  .section-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  
+  /* Scenario buttons */
+  .scenario-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 12px;
+  }
+  .scenario-btn {
+    padding: 8px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 500;
+    transition: all 0.15s;
+    text-align: left;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  .scenario-btn:hover { border-color: var(--accent); color: var(--accent2); background: rgba(59,130,246,0.08); }
+  .scenario-btn .s-icon { font-size: 16px; margin-bottom: 4px; }
+  .scenario-btn .s-name { font-weight: 600; font-size: 11px; }
+  .scenario-btn .s-desc { font-size: 10px; color: var(--text3); margin-top: 2px; }
+  
+  /* Mutex lock icon */
+  .lock-icon {
+    width: 18px; height: 18px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+  }
+  .lock-free { background: rgba(16,185,129,0.2); color: var(--green2); }
+  .lock-held { background: rgba(239,68,68,0.2); color: var(--red2); }
+
+  /* Responsive hide for very small screens */
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 200px 1fr 240px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="ctx-switch" id="ctxSwitch">⟳ Context Switch</div>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚙</div>
+    <span>Multithreading Simulator</span>
+    <span class="info-tag">OS Concepts</span>
+  </div>
+  <div class="header-controls">
+    <div class="speed-control">
+      <span>Speed</span>
+      <input type="range" id="speedSlider" min="1" max="10" value="5">
+      <span id="speedVal" class="mono">5x</span>
+    </div>
+    <button class="btn btn-success" id="btnStart" onclick="startSimulation()">▶ Start</button>
+    <button class="btn btn-danger" id="btnStop" onclick="stopSimulation()" disabled>■ Stop</button>
+    <button class="btn" onclick="resetSimulation()">↺ Reset</button>
+    <button class="btn" onclick="stepOnce()">⟶ Step</button>
+  </div>
+</header>
+
+<div class="layout">
+  <!-- Tab bar -->
+  <div class="tab-bar">
+    <div class="tab active" onclick="switchTab('scheduler')">⚡ Scheduler</div>
+    <div class="tab" onclick="switchTab('sync')">🔒 Synchronization</div>
+    <div class="tab" onclick="switchTab('deadlock')">
+      ☠ Deadlock
+      <span class="tab-badge" id="deadlockBadge">!</span>
+    </div>
+    <div class="tab" onclick="switchTab('memory')">🗄 Memory</div>
+  </div>
+
+  <!-- Left panel -->
+  <div class="panel-left">
+    <div class="section-header">Thread Control</div>
+
+    <!-- Add thread form -->
+    <div class="add-thread-form">
+      <div class="form-row">
+        <div>
+          <div class="config-label">Name</div>
+          <input type="text" id="newThreadName" placeholder="T7" maxlength="6" style="height:30px">
+        </div>
+        <div>
+          <div class="config-label">Priority <span class="config-value" id="prioVal">5</span></div>
+          <input type="range" id="newPriority" min="1" max="10" value="5" oninput="document.getElementById('prioVal').textContent=this.value">
+        </div>
+      </div>
+      <div class="form-row">
+        <div>
+          <div class="config-label">Burst (ms) <span class="config-value" id="burstVal">50</span></div>
+          <input type="range" id="newBurst" min="10" max="200" value="50" oninput="document.getElementById('burstVal').textContent=this.value">
+        </div>
+        <div>
+          <div class="config-label">Color</div>
+          <select id="newColor">
+            <option value="accent">Blue</option>
+            <option value="green">Green</option>
+            <option value="purple">Purple</option>
+            <option value="orange">Orange</option>
+            <option value="pink">Pink</option>
+            <option value="cyan">Cyan</option>
+            <option value="yellow">Yellow</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="addThread()" style="width:100%; justify-content:center">+ Add Thread</button>
+    </div>
+
+    <!-- Algorithm selection -->
+    <div class="section-header">Scheduling Algorithm</div>
+    <div class="algo-tabs" id="algoTabs">
+      <div class="algo-tab active" onclick="setAlgo('rr')">Round Robin</div>
+      <div class="algo-tab" onclick="setAlgo('fcfs')">FCFS</div>
+      <div class="algo-tab" onclick="setAlgo('sjf')">SJF</div>
+      <div class="algo-tab" onclick="setAlgo('priority')">Priority</div>
+      <div class="algo-tab" onclick="setAlgo('mlfq')">MLFQ</div>
+    </div>
+
+    <div class="config-section">
+      <div class="config-label">Quantum (ms) <span class="config-value" id="quantumVal">30</span></div>
+      <input type="range" id="quantumSlider" min="5" max="100" value="30" oninput="document.getElementById('quantumVal').textContent=this.value+'ms'; quantum=parseInt(this.value);">
+    </div>
+
+    <!-- Scenarios -->
+    <div class="section-header">Scenarios</div>
+    <div class="scenario-grid">
+      <button class="scenario-btn" onclick="loadScenario('philosophers')">
+        <div class="s-icon">🍽</div>
+        <div class="s-name">Dining Philosophers</div>
+        <div class="s-desc">Deadlock demo</div>
+      </button>
+      <button class="scenario-btn" onclick="loadScenario('producerconsumer')">
+        <div class="s-icon">📦</div>
+        <div class="s-name">Producer-Consumer</div>
+        <div class="s-desc">Bounded buffer</div>
+      </button>
+      <button class="scenario-btn" onclick="loadScenario('readerswriters')">
+        <div class="s-icon">📖</div>
+        <div class="s-name">Readers-Writers</div>
+        <div class="s-desc">Shared resource</div>
+      </button>
+      <button class="scenario-btn" onclick="loadScenario('bankersalgo')">
+        <div class="s-icon">🏦</div>
+        <div class="s-name">Banker's Algorithm</div>
+        <div class="s-desc">Safe state</div>
+      </button>
+    </div>
+
+    <!-- CPU Cores display -->
+    <div class="section-header" style="margin-top:auto">CPU Cores</div>
+    <div style="padding:10px">
+      <div class="cpu-cores" id="cpuCores"></div>
+    </div>
+  </div>
+
+  <!-- Main panel -->
+  <div class="panel-main">
+    
+    <!-- Scheduler tab -->
+    <div class="tab-content active" id="tab-scheduler">
+      <!-- Stats row -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-value" id="stat-running" style="color:var(--green2)">0</div>
+          <div class="stat-label">Running</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-ready" style="color:var(--accent2)">0</div>
+          <div class="stat-label">Ready</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-blocked" style="color:var(--red2)">0</div>
+          <div class="stat-label">Blocked</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-ctxswitch" style="color:var(--yellow2)">0</div>
+          <div class="stat-label">Ctx Switches</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-value" id="stat-tick" style="color:var(--text2)">0</div>
+          <div class="stat-label">Tick</div>
+        </div>
+      </div>
+      
+      <!-- Deadlock alert -->
+      <div class="deadlock-alert" id="deadlockAlert">
+        <div class="alert-icon">⚠️</div>
+        <div class="alert-text">
+          <div class="alert-title">DEADLOCK DETECTED</div>
+          <div class="alert-detail" id="deadlockDetail">Circular wait condition found in thread dependency graph</div>
+        </div>
+        <button class="btn btn-sm" onclick="resolveDeadlock()">Resolve</button>
+      </div>
+      
+      <!-- Gantt chart -->
+      <div class="gantt-container">
+        <div class="gantt-header">
+          <span>Gantt Chart — CPU Timeline</span>
+          <span class="info-tag" id="algoLabel">Round Robin (RR)</span>
+        </div>
+        <div class="gantt-body">
+          <canvas id="ganttCanvas" height="120"></canvas>
+        </div>
+      </div>
+      
+      <!-- Critical section visualizer -->
+      <div class="cs-visual">
+        <div class="section-title">Critical Section & Mutex Visualization</div>
+        <div class="cs-zone" id="csZone">
+          <div class="cs-label">Critical Section</div>
+          <div class="cs-threads" id="csThreads">
+            <span style="font-size:11px;color:var(--text3)">No threads in critical section</span>
+          </div>
+        </div>
+        <div style="display:flex; gap:16px; font-size:11px; color:var(--text3); font-family:'JetBrains Mono',monospace">
+          <span>Entered CS: <span id="csCount" style="color:var(--green2)">0</span></span>
+          <span>Mutex locked by: <span id="mutexHolder" style="color:var(--yellow2)">none</span></span>
+          <span>Violations: <span id="csViolations" style="color:var(--red2)">0</span></span>
+        </div>
+      </div>
+      
+      <!-- Ready queue visualization -->
+      <div class="timeline-section">
+        <div class="gantt-header">
+          <span>Ready Queue — Current Tick</span>
+          <span id="readyQueueCount" class="info-tag">0 threads</span>
+        </div>
+        <div style="padding:12px; min-height:50px; display:flex; gap:6px; flex-wrap:wrap; align-items:center" id="readyQueueViz">
+          <span style="font-size:11px;color:var(--text3)">Queue empty</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sync tab -->
+    <div class="tab-content" id="tab-sync">
+      <div class="section-title">Semaphore Operations</div>
+      <div style="display:flex; gap:10px; margin-bottom:6px; align-items:center; flex-wrap:wrap">
+        <button class="btn btn-sm" onclick="semaphoreOp('wait', 0)">wait(S1)</button>
+        <button class="btn btn-sm" onclick="semaphoreOp('signal', 0)">signal(S1)</button>
+        <button class="btn btn-sm btn-primary" onclick="semaphoreOp('wait', 1)">wait(S2)</button>
+        <button class="btn btn-sm btn-primary" onclick="semaphoreOp('signal', 1)">signal(S2)</button>
+        <button class="btn btn-sm" style="background:rgba(139,92,246,0.15);border-color:var(--purple);color:var(--purple2)" onclick="semaphoreOp('wait', 2)">wait(MUTEX)</button>
+        <button class="btn btn-sm" style="background:rgba(139,92,246,0.15);border-color:var(--purple);color:var(--purple2)" onclick="semaphoreOp('signal', 2)">signal(MUTEX)</button>
+      </div>
+      <div class="resource-grid" id="resourceGrid"></div>
+      
+      <div class="section-title" style="margin-top:8px">Producer-Consumer Buffer</div>
+      <div id="pcBuffer" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px">
+        <div style="display:flex;gap:4px;align-items:center;margin-bottom:10px;flex-wrap:wrap" id="bufferSlots"></div>
+        <div style="display:flex;gap:20px;font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--text3)">
+          <span>Producer: <span id="producerPos" style="color:var(--green2)">→ 0</span></span>
+          <span>Consumer: <span id="consumerPos" style="color:var(--accent2)">← 0</span></span>
+          <span>Items: <span id="bufferCount" style="color:var(--yellow2)">0/8</span></span>
+        </div>
+      </div>
+      
+      <div class="section-title" style="margin-top:8px">Monitor — Condition Variables</div>
+      <div id="monitorViz" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px"></div>
+    </div>
+
+    <!-- Deadlock tab -->
+    <div class="tab-content" id="tab-deadlock">
+      <div class="section-title">Wait-For Graph (WFG)</div>
+      <div class="wfg-container">
+        <div class="wfg-header">
+          <span>Resource Allocation Graph</span>
+          <div style="display:flex;gap:8px">
+            <span class="info-tag">● Thread</span>
+            <span class="info-tag" style="color:var(--purple2)">■ Resource</span>
+            <span class="info-tag" style="color:var(--red2)">— Deadlock cycle</span>
+          </div>
+        </div>
+        <canvas id="wfgCanvas" width="600" height="320" style="width:100%;height:320px"></canvas>
+      </div>
+      
+      <div class="section-title">Banker's Algorithm — Safety Check</div>
+      <div id="bankersViz" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:14px"></div>
+      
+      <div class="section-title">Deadlock Detection Log</div>
+      <div id="deadlockLog" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <div class="log-panel" id="ddLog" style="height:150px"></div>
+      </div>
+    </div>
+
+    <!-- Memory tab -->
+    <div class="tab-content" id="tab-memory">
+      <div class="section-title">Thread Stack Memory</div>
+      <div id="memoryViz" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px"></div>
+      
+      <div class="section-title">PCB — Process Control Block</div>
+      <div id="pcbViz" style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden">
+        <table style="width:100%;border-collapse:collapse;font-size:12px;font-family:'JetBrains Mono',monospace">
+          <thead>
+            <tr style="background:var(--bg3);color:var(--text3);font-size:10px;text-transform:uppercase;letter-spacing:0.5px">
+              <th style="padding:8px 12px;text-align:left;border-bottom:1px solid var(--border)">TID</th>
+              <th style="padding:8px;text-align:left;border-bottom:1px solid var(--border)">Name</th>
+              <th style="padding:8px;text-align:left;border-bottom:1px solid var(--border)">State</th>
+              <th style="padding:8px;text-align:left;border-bottom:1px solid var(--border)">PC</th>
+              <th style="padding:8px;text-align:left;border-bottom:1px solid var(--border)">Priority</th>
+              <th style="padding:8px;text-align:left;border-bottom:1px solid var(--border)">CPU Time</th>
+              <th style="padding:8px;text-align:left;border-bottom:1px solid var(--border)">Wait Time</th>
+              <th style="padding:8px;text-align:left;border-bottom:1px solid var(--border)">Burst Left</th>
+            </tr>
+          </thead>
+          <tbody id="pcbTable"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right panel -->
+  <div class="panel-right">
+    <div class="section-header">Event Log</div>
+    <div class="log-panel" id="eventLog"></div>
+    
+    <div class="section-header" style="border-top:1px solid var(--border)">Threads</div>
+    <div id="threadList"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// SIMULATOR STATE
+// ============================================================
+const COLORS = {
+  accent: {dot:'#3b82f6', bg:'rgba(59,130,246,0.15)', text:'#60a5fa'},
+  green:  {dot:'#10b981', bg:'rgba(16,185,129,0.15)', text:'#34d399'},
+  purple: {dot:'#8b5cf6', bg:'rgba(139,92,246,0.15)', text:'#a78bfa'},
+  orange: {dot:'#f97316', bg:'rgba(249,115,22,0.15)', text:'#fb923c'},
+  pink:   {dot:'#ec4899', bg:'rgba(236,72,153,0.15)', text:'#f472b6'},
+  cyan:   {dot:'#06b6d4', bg:'rgba(6,182,212,0.15)',  text:'#22d3ee'},
+  yellow: {dot:'#f59e0b', bg:'rgba(245,158,11,0.15)', text:'#fbbf24'},
+};
+
+let threads = [];
+let resources = [];
+let tick = 0;
+let running = false;
+let intervalId = null;
+let algo = 'rr';
+let quantum = 30;
+let currentQuantumTick = 0;
+let runningThread = null;
+let contextSwitches = 0;
+let ganttHistory = [];
+let ganttMax = 60;
+let pcBuffer = Array(8).fill(null);
+let pcHead = 0, pcTail = 0, pcCount = 0;
+let csCount = 0, csViolations = 0;
+let deadlockDetected = false;
+let mlfqQueues = [[], [], [], []];
+let selectedThread = null;
+
+// PCB next TID
+let nextTid = 1;
+
+function makeThread(name, priority, burst, color) {
+  return {
+    tid: nextTid++,
+    name: name,
+    state: 'ready',
+    priority: parseInt(priority),
+    burstTotal: parseInt(burst),
+    burstLeft: parseInt(burst),
+    cpuTime: 0,
+    waitTime: 0,
+    color: color || 'accent',
+    pc: Math.floor(Math.random() * 0x1000) + 0x400,
+    stackBase: Math.floor(Math.random() * 0xF000) + 0x1000,
+    stackSize: Math.floor(Math.random() * 128) + 32,
+    arrivedAt: tick,
+    blockedOn: null,
+    mlfqLevel: 0,
+    quantumUsed: 0,
+  };
+}
+
+function initDefault() {
+  threads = [];
+  nextTid = 1;
+  const defaults = [
+    {n:'T1', p:8, b:80, c:'accent'},
+    {n:'T2', p:5, b:50, c:'green'},
+    {n:'T3', p:3, b:120, c:'purple'},
+    {n:'T4', p:7, b:40, c:'orange'},
+    {n:'T5', p:6, b:60, c:'pink'},
+  ];
+  defaults.forEach(d => threads.push(makeThread(d.n, d.p, d.b, d.c)));
+  
+  resources = [
+    {id:0, name:'Semaphore S1', type:'semaphore', value:3, max:3, waitQueue:[], holder:null},
+    {id:1, name:'Semaphore S2', type:'semaphore', value:1, max:1, waitQueue:[], holder:null},
+    {id:2, name:'Mutex M1',     type:'mutex',     value:1, max:1, waitQueue:[], holder:null},
+  ];
+  
+  tick = 0;
+  contextSwitches = 0;
+  ganttHistory = [];
+  runningThread = null;
+  deadlockDetected = false;
+  currentQuantumTick = 0;
+  pcBuffer = Array(8).fill(null);
+  pcHead = 0; pcTail = 0; pcCount = 0;
+  csCount = 0; csViolations = 0;
+  document.getElementById('deadlockAlert').classList.remove('show');
+  document.getElementById('deadlockBadge').classList.remove('show');
+}
+
+initDefault();
+
+// ============================================================
+// SCHEDULING ALGORITHMS
+// ============================================================
+function getNextThread() {
+  const ready = threads.filter(t => t.state === 'ready');
+  if (ready.length === 0) return null;
+  
+  switch(algo) {
+    case 'rr': {
+      // Simple round-robin from ready queue (by arrival / TID order)
+      return ready.sort((a,b) => a.tid - b.tid)[0];
+    }
+    case 'fcfs': {
+      return ready.sort((a,b) => a.arrivedAt - b.arrivedAt)[0];
+    }
+    case 'sjf': {
+      return ready.sort((a,b) => a.burstLeft - b.burstLeft)[0];
+    }
+    case 'priority': {
+      return ready.sort((a,b) => b.priority - a.priority)[0];
+    }
+    case 'mlfq': {
+      // MLFQ: pick from highest non-empty queue
+      for (let q = 0; q < 4; q++) {
+        const inQ = ready.filter(t => t.mlfqLevel === q);
+        if (inQ.length > 0) return inQ[0];
+      }
+      return ready[0];
+    }
+  }
+  return ready[0];
+}
+
+// ============================================================
+// SIMULATION TICK
+// ============================================================
+function simulationTick() {
+  tick++;
+  
+  // Randomly unblock some blocked threads
+  threads.filter(t => t.state === 'blocked').forEach(t => {
+    if (Math.random() < 0.05) {
+      t.state = 'ready';
+      addLog(`${t.name} unblocked (I/O complete)`, t, 'success');
+    }
+  });
+  
+  // Randomly block some ready threads (I/O simulation)
+  threads.filter(t => t.state === 'ready').forEach(t => {
+    if (Math.random() < 0.02 && t !== runningThread) {
+      t.state = 'blocked';
+      addLog(`${t.name} blocked (awaiting I/O)`, t, 'warn');
+    }
+  });
+  
+  // Handle running thread quantum expiry (RR / MLFQ)
+  if (runningThread && (algo === 'rr' || algo === 'mlfq')) {
+    currentQuantumTick++;
+    if (currentQuantumTick >= quantum) {
+      if (algo === 'mlfq' && runningThread.mlfqLevel < 3) {
+        runningThread.mlfqLevel++;
+      }
+      runningThread.state = 'ready';
+      addLog(`${runningThread.name} quantum expired → preempted`, runningThread, 'warn');
+      showContextSwitch();
+      contextSwitches++;
+      runningThread = null;
+      currentQuantumTick = 0;
+    }
+  }
+  
+  // Select next thread if none running
+  if (!runningThread || runningThread.state !== 'running') {
+    const prev = runningThread;
+    runningThread = getNextThread();
+    if (runningThread) {
+      if (prev && prev !== runningThread && prev.state === 'ready') {
+        contextSwitches++;
+        showContextSwitch();
+      }
+      runningThread.state = 'running';
+      currentQuantumTick = 0;
+      addLog(`${runningThread.name} scheduled (${algoName()})`, runningThread, 'info');
+    }
+  }
+  
+  // Execute running thread
+  if (runningThread) {
+    runningThread.cpuTime++;
+    runningThread.burstLeft--;
+    runningThread.quantumUsed++;
+    
+    // Simulate critical section entry/exit
+    if (runningThread.cpuTime % 15 === 0) {
+      enterCS(runningThread);
+    }
+    if (runningThread.cpuTime % 20 === 0) {
+      exitCS(runningThread);
+    }
+    
+    // Thread completes
+    if (runningThread.burstLeft <= 0) {
+      runningThread.state = 'terminated';
+      addLog(`${runningThread.name} TERMINATED (burst complete)`, runningThread, 'success');
+      runningThread = null;
+      currentQuantumTick = 0;
+      // Restart thread for continuous demo
+      setTimeout(() => {
+        const t = threads.find(tt => tt.state === 'terminated' && tt.burstLeft <= 0);
+        if (t) {
+          t.burstLeft = t.burstTotal;
+          t.state = 'ready';
+          t.cpuTime = 0;
+          t.mlfqLevel = 0;
+          t.arrivedAt = tick;
+        }
+      }, 1000);
+    }
+    
+    // Gantt record
+    if (ganttHistory.length === 0 || ganttHistory[ganttHistory.length-1].tid !== runningThread?.tid) {
+      ganttHistory.push({tid: runningThread.tid, name: runningThread.name, color: runningThread.color, start: tick});
+    }
+    ganttHistory[ganttHistory.length-1].end = tick;
+  }
+  
+  // Update wait times
+  threads.filter(t => t.state === 'ready' || t.state === 'waiting').forEach(t => t.waitTime++);
+  
+  // Producer-consumer tick
+  pcTick();
+  
+  // Deadlock detection every 20 ticks
+  if (tick % 20 === 0) detectDeadlock();
+  
+  // Render
+  renderAll();
+}
+
+// ============================================================
+// CRITICAL SECTION
+// ============================================================
+let csOccupants = [];
+let mutexHolder = null;
+
+function enterCS(t) {
+  if (mutexHolder && mutexHolder !== t) {
+    // Violation attempt — mutex held by another
+    csViolations++;
+    addLog(`${t.name} MUTEX VIOLATION — CS held by ${mutexHolder.name}`, t, 'error');
+    return;
+  }
+  if (!csOccupants.find(x => x === t)) {
+    csOccupants.push(t);
+    mutexHolder = t;
+    csCount++;
+    addLog(`${t.name} entered critical section`, t, 'critical');
+  }
+}
+
+function exitCS(t) {
+  csOccupants = csOccupants.filter(x => x !== t);
+  if (mutexHolder === t) mutexHolder = null;
+}
+
+// ============================================================
+// SEMAPHORE OPERATIONS
+// ============================================================
+function semaphoreOp(op, rid) {
+  const r = resources[rid];
+  const t = runningThread || threads.find(t => t.state === 'running') || threads[0];
+  if (!t) return;
+  
+  if (op === 'wait') {
+    if (r.value > 0) {
+      r.value--;
+      r.holder = t;
+      addLog(`${t.name}: wait(${r.name}) — acquired (val=${r.value})`, t, 'success');
+    } else {
+      t.state = 'blocked';
+      t.blockedOn = rid;
+      r.waitQueue.push(t);
+      addLog(`${t.name}: wait(${r.name}) — BLOCKED (val=0)`, t, 'error');
+      if (runningThread === t) runningThread = null;
+    }
+  } else {
+    r.value = Math.min(r.value + 1, r.max);
+    r.holder = null;
+    addLog(`${t.name}: signal(${r.name}) — released (val=${r.value})`, t, 'info');
+    // Wake waiting thread
+    if (r.waitQueue.length > 0) {
+      const woken = r.waitQueue.shift();
+      woken.state = 'ready';
+      woken.blockedOn = null;
+      r.value--;
+      addLog(`${woken.name} woken from ${r.name} wait queue`, woken, 'success');
+    }
+  }
+  renderResources();
+}
+
+// ============================================================
+// PRODUCER-CONSUMER
+// ============================================================
+function pcTick() {
+  if (tick % 8 === 0) {
+    // Produce
+    if (pcCount < 8) {
+      pcBuffer[pcTail] = {item: tick, color: ['accent','green','purple','orange','pink','cyan'][tick%6]};
+      pcTail = (pcTail + 1) % 8;
+      pcCount++;
+    }
+  }
+  if (tick % 12 === 0) {
+    // Consume
+    if (pcCount > 0) {
+      pcBuffer[pcHead] = null;
+      pcHead = (pcHead + 1) % 8;
+      pcCount--;
+    }
+  }
+  renderPCBuffer();
+}
+
+// ============================================================
+// DEADLOCK DETECTION
+// ============================================================
+function detectDeadlock() {
+  // Check for circular wait in blocked threads
+  const blocked = threads.filter(t => t.state === 'blocked' && t.blockedOn !== null);
+  if (blocked.length < 2) {
+    if (deadlockDetected) {
+      deadlockDetected = false;
+      document.getElementById('deadlockAlert').classList.remove('show');
+      document.getElementById('deadlockBadge').classList.remove('show');
+    }
+    return;
+  }
+  
+  // Simple cycle detection via DFS on wait-for graph
+  const visited = new Set();
+  const inStack = new Set();
+  
+  function dfs(tid) {
+    if (inStack.has(tid)) return true;
+    if (visited.has(tid)) return false;
+    visited.add(tid);
+    inStack.add(tid);
+    const t = threads.find(x => x.tid === tid);
+    if (!t || t.blockedOn === null) { inStack.delete(tid); return false; }
+    const res = resources[t.blockedOn];
+    if (!res || !res.holder) { inStack.delete(tid); return false; }
+    if (dfs(res.holder.tid)) return true;
+    inStack.delete(tid);
+    return false;
+  }
+  
+  let cycle = blocked.some(t => dfs(t.tid));
+  
+  if (cycle && !deadlockDetected) {
+    deadlockDetected = true;
+    document.getElementById('deadlockAlert').classList.add('show');
+    document.getElementById('deadlockBadge').classList.add('show');
+    document.getElementById('deadlockDetail').textContent = 
+      `Threads involved: ${blocked.map(t=>t.name).join(', ')}`;
+    addLog('⚠ DEADLOCK DETECTED — circular wait found!', null, 'deadlock');
+    logToDD('⚠ DEADLOCK DETECTED — circular wait found in WFG');
+    if (document.getElementById('tab-deadlock').classList.contains('active')) {
+      drawWFG();
+    }
+  }
+}
+
+function resolveDeadlock() {
+  // Kill highest-priority blocked thread (preemption)
+  const blocked = threads.filter(t => t.state === 'blocked');
+  if (blocked.length > 0) {
+    const victim = blocked.sort((a,b) => b.priority - a.priority)[0];
+    victim.state = 'ready';
+    victim.blockedOn = null;
+    // Release all resources held by victim
+    resources.forEach(r => {
+      if (r.holder === victim) { r.holder = null; r.value = Math.min(r.value+1, r.max); }
+      r.waitQueue = r.waitQueue.filter(t => t !== victim);
+    });
+    addLog(`Deadlock resolved: ${victim.name} preempted`, victim, 'warn');
+    logToDD(`Resolved by preempting ${victim.name}`);
+  }
+  deadlockDetected = false;
+  document.getElementById('deadlockAlert').classList.remove('show');
+  document.getElementById('deadlockBadge').classList.remove('show');
+}
+
+// ============================================================
+// RENDER FUNCTIONS
+// ============================================================
+function renderAll() {
+  renderThreadList();
+  renderStats();
+  renderCPUCores();
+  renderGantt();
+  renderCSZone();
+  renderReadyQueue();
+  renderPCBTable();
+  renderMemory();
+  if (document.getElementById('tab-deadlock').classList.contains('active')) {
+    drawWFG();
+    renderBankers();
+  }
+}
+
+function renderThreadList() {
+  const el = document.getElementById('threadList');
+  el.innerHTML = '';
+  threads.forEach(t => {
+    const col = COLORS[t.color] || COLORS.accent;
+    const pct = Math.round(100 - (t.burstLeft / t.burstTotal) * 100);
+    const prioHTML = Array(10).fill(0).map((_,i) =>
+      `<div class="prio-pip ${i < t.priority ? 'filled':''}" style="${i < t.priority ? 'background:'+col.dot:''}" ></div>`
+    ).join('');
+    
+    el.innerHTML += `
+      <div class="thread-item ${selectedThread?.tid === t.tid ? 'selected':''}" onclick="selectThread(${t.tid})">
+        <div class="thread-item-header">
+          <div class="thread-name">
+            <div class="thread-dot" style="background:${col.dot}"></div>
+            <span class="mono">${t.name}</span>
+          </div>
+          <span class="thread-state state-${t.state}">${t.state.toUpperCase()}</span>
+        </div>
+        <div class="thread-progress">
+          <div class="thread-progress-fill" style="width:${pct}%;background:${col.dot}"></div>
+        </div>
+        <div class="thread-meta">
+          <span>P:${t.priority}</span>
+          <span>CPU:${t.cpuTime}ms</span>
+          <span>Burst:${t.burstLeft}/${t.burstTotal}</span>
+          <span>Wait:${t.waitTime}</span>
+        </div>
+        <div class="priority-indicator">${prioHTML}</div>
+      </div>`;
+  });
+}
+
+function renderStats() {
+  document.getElementById('stat-running').textContent = threads.filter(t=>t.state==='running').length;
+  document.getElementById('stat-ready').textContent = threads.filter(t=>t.state==='ready').length;
+  document.getElementById('stat-blocked').textContent = threads.filter(t=>t.state==='blocked').length;
+  document.getElementById('stat-ctxswitch').textContent = contextSwitches;
+  document.getElementById('stat-tick').textContent = tick;
+}
+
+function renderCPUCores() {
+  const el = document.getElementById('cpuCores');
+  const coreCount = 2;
+  let html = '';
+  for (let c = 0; c < coreCount; c++) {
+    const t = c === 0 ? runningThread : (threads.filter(t=>t.state==='running')[1] || null);
+    const col = t ? COLORS[t.color].dot : 'transparent';
+    html += `<div class="cpu-core ${t?'busy':'idle'}">
+      <div class="cpu-core-label">Core ${c}</div>
+      <div class="cpu-core-thread" style="color:${col}">${t ? t.name : '—'}</div>
+    </div>`;
+  }
+  el.innerHTML = html;
+}
+
+function renderGantt() {
+  const canvas = document.getElementById('ganttCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.parentElement.clientWidth - 24;
+  canvas.width = W;
+  ctx.clearRect(0, 0, W, 120);
+  
+  const trackH = 20;
+  const rowH = 28;
+  const labelW = 40;
+  const chartW = W - labelW - 10;
+  const recentHistory = ganttHistory.slice(-ganttMax);
+  const totalTicks = recentHistory.length > 0 ?
+    (recentHistory[recentHistory.length-1].end || tick) - (recentHistory[0].start) + 1 : 1;
+  
+  // Draw thread rows
+  const drawnThreads = [...new Set(recentHistory.map(h => h.tid))];
+  drawnThreads.slice(0, 4).forEach((tid, row) => {
+    const t = threads.find(x => x.tid === tid);
+    const col = COLORS[t?.color || 'accent'];
+    const y = row * rowH + 10;
+    
+    // Label
+    ctx.font = '11px JetBrains Mono, monospace';
+    ctx.fillStyle = '#64748b';
+    ctx.fillText(t?.name || 'T?', 4, y + 14);
+    
+    // Segments
+    recentHistory.filter(h => h.tid === tid).forEach(seg => {
+      const startOffset = seg.start - (recentHistory[0]?.start || 0);
+      const x = labelW + (startOffset / totalTicks) * chartW;
+      const w = Math.max(2, ((seg.end - seg.start + 1) / totalTicks) * chartW);
+      
+      ctx.fillStyle = col.dot + 'cc';
+      roundRect(ctx, x, y+2, w, trackH, 3);
+      ctx.fill();
+      
+      if (w > 25) {
+        ctx.font = '9px JetBrains Mono, monospace';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(t?.name, x+4, y+14);
+      }
+    });
+  });
+  
+  // Tick axis
+  ctx.strokeStyle = '#252d3a';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(labelW, 110);
+  ctx.lineTo(W-10, 110);
+  ctx.stroke();
+  
+  for (let i = 0; i <= 5; i++) {
+    const x = labelW + (i/5) * chartW;
+    const t2 = Math.round((recentHistory[0]?.start || 0) + (i/5) * totalTicks);
+    ctx.fillStyle = '#64748b';
+    ctx.font = '9px JetBrains Mono';
+    ctx.fillText(t2, x-6, 118);
+  }
+}
+
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+}
+
+function renderCSZone() {
+  const zone = document.getElementById('csZone');
+  const threadsEl = document.getElementById('csThreads');
+  
+  if (csOccupants.length > 0) {
+    zone.classList.add('active');
+    zone.classList.remove('locked');
+    threadsEl.innerHTML = csOccupants.map(t => {
+      const col = COLORS[t.color];
+      return `<div class="cs-thread-chip" style="background:${col.bg};color:${col.text}">
+        <div style="width:6px;height:6px;border-radius:50%;background:${col.dot}"></div>
+        ${t.name}
+      </div>`;
+    }).join('');
+  } else {
+    zone.classList.remove('active');
+    zone.classList.remove('locked');
+    threadsEl.innerHTML = '<span style="font-size:11px;color:var(--text3)">No threads in critical section</span>';
+  }
+  
+  document.getElementById('csCount').textContent = csCount;
+  document.getElementById('mutexHolder').textContent = mutexHolder ? mutexHolder.name : 'none';
+  document.getElementById('csViolations').textContent = csViolations;
+}
+
+function renderReadyQueue() {
+  const ready = threads.filter(t => t.state === 'ready');
+  const el = document.getElementById('readyQueueViz');
+  document.getElementById('readyQueueCount').textContent = ready.length + ' threads';
+  
+  if (ready.length === 0) {
+    el.innerHTML = '<span style="font-size:11px;color:var(--text3)">Queue empty</span>';
+    return;
+  }
+  
+  let sorted = [...ready];
+  if (algo === 'priority') sorted.sort((a,b) => b.priority - a.priority);
+  if (algo === 'sjf') sorted.sort((a,b) => a.burstLeft - b.burstLeft);
+  
+  el.innerHTML = sorted.map((t, i) => {
+    const col = COLORS[t.color];
+    return `<div style="display:flex;align-items:center;gap:4px">
+      ${i > 0 ? '<span style="color:var(--text3);font-size:14px">→</span>' : ''}
+      <div style="padding:6px 12px;border-radius:6px;background:${col.bg};border:1px solid ${col.dot}40;font-size:12px;font-family:JetBrains Mono,monospace;color:${col.text};display:flex;align-items:center;gap:5px">
+        <div style="width:6px;height:6px;border-radius:50%;background:${col.dot}"></div>
+        ${t.name}
+        ${algo === 'mlfq' ? `<span style="font-size:9px;opacity:0.6">Q${t.mlfqLevel}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderResources() {
+  const el = document.getElementById('resourceGrid');
+  el.innerHTML = resources.map(r => {
+    const slots = [];
+    for (let i = 0; i < r.max; i++) {
+      slots.push(`<div class="sem-slot ${i >= r.value ? 'occupied' : ''}">${i >= r.value ? '●' : ''}</div>`);
+    }
+    const typeClass = r.type === 'semaphore' ? 'badge-semaphore' : r.type === 'mutex' ? 'badge-mutex' : 'badge-monitor';
+    const lockCls = r.value === 0 ? 'lock-held' : 'lock-free';
+    const lockIcon = r.value === 0 ? '🔒' : '🔓';
+    
+    return `<div class="resource-card">
+      <div class="resource-card-header">
+        <div class="resource-name">${r.name}</div>
+        <span class="resource-type-badge ${typeClass}">${r.type}</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="semaphore-visual">${slots.join('')}</div>
+        <div class="sem-value">${r.value}</div>
+        <div class="lock-icon ${lockCls}">${lockIcon}</div>
+      </div>
+      <div class="wait-queue" id="wq-${r.id}">
+        ${r.waitQueue.map(t => `<div class="queue-thread">${t.name}</div>`).join('')}
+        ${r.waitQueue.length === 0 ? '' : ''}
+      </div>
+      ${r.holder ? `<div style="font-size:10px;color:var(--text3);margin-top:4px;font-family:JetBrains Mono,monospace">held by: <span style="color:var(--yellow2)">${r.holder.name}</span></div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function renderPCBuffer() {
+  const el = document.getElementById('bufferSlots');
+  el.innerHTML = pcBuffer.map((slot, i) => {
+    const isHead = i === pcHead;
+    const isTail = i === pcTail;
+    const col = slot ? COLORS[slot.color] : null;
+    return `<div style="width:56px;height:36px;border-radius:5px;border:1px solid ${slot ? col.dot+'40' : 'var(--border)'};background:${slot ? col.bg : 'var(--bg3)'};display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;transition:all 0.3s">
+      ${isHead && pcCount > 0 ? '<div style="position:absolute;top:-12px;font-size:9px;color:var(--accent2)">C↓</div>' : ''}
+      ${isTail && pcCount < 8 ? '<div style="position:absolute;top:-12px;font-size:9px;color:var(--green2)">P↓</div>' : ''}
+      <span style="font-size:9px;font-family:JetBrains Mono;color:${slot ? col.text : 'var(--text3)'}">${slot ? '#'+slot.item : '—'}</span>
+      <span style="font-size:8px;color:var(--text3)">[${i}]</span>
+    </div>`;
+  }).join('');
+  document.getElementById('producerPos').textContent = '→ ' + pcTail;
+  document.getElementById('consumerPos').textContent = '← ' + pcHead;
+  document.getElementById('bufferCount').textContent = pcCount + '/8';
+}
+
+function renderMonitor() {
+  const el = document.getElementById('monitorViz');
+  el.innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+      <div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-family:JetBrains Mono">notFull condition</div>
+        <div class="wait-queue">
+          ${threads.filter(t=>t.state==='waiting').slice(0,3).map(t=>`<div class="queue-thread">${t.name}</div>`).join('') || '<span style="font-size:10px;color:var(--text3)">empty</span>'}
+        </div>
+      </div>
+      <div>
+        <div style="font-size:11px;color:var(--text3);margin-bottom:6px;font-family:JetBrains Mono">notEmpty condition</div>
+        <div class="wait-queue">
+          ${threads.filter(t=>t.state==='blocked').slice(0,3).map(t=>`<div class="queue-thread">${t.name}</div>`).join('') || '<span style="font-size:10px;color:var(--text3)">empty</span>'}
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderPCBTable() {
+  const tbody = document.getElementById('pcbTable');
+  tbody.innerHTML = threads.map(t => {
+    const col = COLORS[t.color];
+    const stateColor = {running:'var(--green2)',ready:'var(--accent2)',blocked:'var(--red2)',waiting:'var(--yellow2)',terminated:'var(--text3)'}[t.state];
+    return `<tr style="border-bottom:1px solid var(--border);transition:background 0.1s" onmouseover="this.style.background='var(--bg3)'" onmouseout="this.style.background=''">
+      <td style="padding:7px 12px;color:var(--text3)">${t.tid}</td>
+      <td style="padding:7px 8px"><span style="color:${col.text}">${t.name}</span></td>
+      <td style="padding:7px 8px"><span style="color:${stateColor}">${t.state}</span></td>
+      <td style="padding:7px 8px;color:var(--text2)">0x${(t.pc + t.cpuTime).toString(16).toUpperCase().padStart(4,'0')}</td>
+      <td style="padding:7px 8px;color:var(--yellow2)">${t.priority}</td>
+      <td style="padding:7px 8px;color:var(--green2)">${t.cpuTime}ms</td>
+      <td style="padding:7px 8px;color:var(--red2)">${t.waitTime}ms</td>
+      <td style="padding:7px 8px">
+        <div style="display:flex;align-items:center;gap:6px">
+          <div style="width:${Math.max(4, (t.burstLeft/t.burstTotal)*60)}px;height:4px;background:${col.dot};border-radius:2px;transition:width 0.3s"></div>
+          <span style="color:var(--text3)">${t.burstLeft}/${t.burstTotal}</span>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderMemory() {
+  const el = document.getElementById('memoryViz');
+  el.innerHTML = threads.map(t => {
+    const col = COLORS[t.color];
+    const usedStack = Math.floor(t.stackSize * (t.cpuTime / (t.cpuTime + 10)));
+    return `<div style="background:var(--bg2);border:1px solid var(--border);border-radius:8px;padding:12px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <span style="font-size:12px;font-weight:600;font-family:JetBrains Mono;color:${col.text}">${t.name}</span>
+        <span style="font-size:10px;color:var(--text3)">Stack</span>
+      </div>
+      <div style="display:flex;flex-direction:column-reverse;gap:1px;height:80px;overflow:hidden;border:1px solid var(--border);border-radius:4px;padding:2px">
+        ${Array(8).fill(0).map((_,i) => {
+          const filled = i < Math.max(1, Math.floor(usedStack/t.stackSize * 8));
+          return `<div style="flex:1;background:${filled ? col.dot+'40' : 'var(--bg3)'};border-radius:2px;transition:background 0.3s;display:flex;align-items:center;padding-left:4px">
+            ${i === 0 ? `<span style="font-size:8px;font-family:JetBrains Mono;color:${col.text}60">SP→</span>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+      <div style="margin-top:6px;font-size:9px;font-family:JetBrains Mono;color:var(--text3)">
+        Base: 0x${t.stackBase.toString(16).toUpperCase()}<br>
+        Size: ${t.stackSize}KB
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+// WAIT-FOR GRAPH
+// ============================================================
+function drawWFG() {
+  const canvas = document.getElementById('wfgCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width;
+  const H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+  
+  const threadNodes = threads.map((t, i) => ({
+    ...t,
+    x: 80 + (i % 4) * 130,
+    y: 60 + Math.floor(i / 4) * 100,
+    isThread: true,
+  }));
+  
+  const resNodes = resources.map((r, i) => ({
+    ...r,
+    x: 80 + i * 180,
+    y: 220,
+    isThread: false,
+  }));
+  
+  const isInCycle = (tid) => {
+    const blocked = threads.filter(t => t.state === 'blocked' && t.blockedOn !== null);
+    return blocked.some(t => t.tid === tid);
+  };
+  
+  // Draw edges (request + assignment)
+  threads.forEach(t => {
+    if (t.blockedOn !== null) {
+      const from = threadNodes.find(n => n.tid === t.tid);
+      const to = resNodes.find(r => r.id === t.blockedOn);
+      if (from && to) {
+        drawArrow(ctx, from.x, from.y, to.x, to.y, deadlockDetected ? '#ef4444' : '#f59e0b', deadlockDetected);
+      }
+    }
+  });
+  
+  resources.forEach(r => {
+    if (r.holder) {
+      const from = resNodes.find(n => n.id === r.id);
+      const to = threadNodes.find(n => n.tid === r.holder?.tid);
+      if (from && to) {
+        drawArrow(ctx, from.x, from.y, to.x, to.y, '#10b981', false);
+      }
+    }
+  });
+  
+  // Draw resource nodes (squares)
+  resNodes.forEach(r => {
+    const locked = r.value === 0;
+    ctx.fillStyle = locked ? 'rgba(139,92,246,0.2)' : 'rgba(139,92,246,0.1)';
+    ctx.strokeStyle = locked ? '#8b5cf6' : '#8b5cf660';
+    ctx.lineWidth = locked ? 2 : 1;
+    ctx.beginPath();
+    roundRect(ctx, r.x - 30, r.y - 18, 60, 36, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#a78bfa';
+    ctx.font = '11px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(r.name.slice(0,6), r.x, r.y + 4);
+  });
+  
+  // Draw thread nodes (circles)
+  threadNodes.forEach(t => {
+    const col = COLORS[t.color];
+    const inCycle = deadlockDetected && isInCycle(t.tid);
+    ctx.beginPath();
+    ctx.arc(t.x, t.y, 22, 0, Math.PI * 2);
+    ctx.fillStyle = inCycle ? 'rgba(239,68,68,0.25)' : col.bg;
+    ctx.fill();
+    ctx.strokeStyle = inCycle ? '#ef4444' : col.dot;
+    ctx.lineWidth = inCycle ? 2.5 : 1.5;
+    ctx.stroke();
+    if (inCycle) {
+      ctx.strokeStyle = '#ef444440';
+      ctx.lineWidth = 8;
+      ctx.stroke();
+    }
+    ctx.fillStyle = inCycle ? '#f87171' : col.text;
+    ctx.font = '11px JetBrains Mono, monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(t.name, t.x, t.y + 4);
+  });
+  
+  ctx.textAlign = 'left';
+}
+
+function drawArrow(ctx, x1, y1, x2, y2, color, dashed) {
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  if (dashed) { ctx.setLineDash([4, 3]); } else { ctx.setLineDash([]); }
+  
+  const angle = Math.atan2(y2 - y1, x2 - x1);
+  const headLen = 10;
+  const ex = x2 - Math.cos(angle) * 30;
+  const ey = y2 - Math.sin(angle) * 30;
+  
+  ctx.beginPath();
+  ctx.moveTo(x1 + Math.cos(angle) * 25, y1 + Math.sin(angle) * 25);
+  ctx.lineTo(ex, ey);
+  ctx.stroke();
+  
+  ctx.beginPath();
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - headLen * Math.cos(angle - 0.4), ey - headLen * Math.sin(angle - 0.4));
+  ctx.moveTo(ex, ey);
+  ctx.lineTo(ex - headLen * Math.cos(angle + 0.4), ey - headLen * Math.sin(angle + 0.4));
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+function renderBankers() {
+  const el = document.getElementById('bankersViz');
+  const available = resources.map(r => r.value);
+  const safe = isSafeState();
+  
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      <div style="padding:6px 14px;border-radius:6px;font-size:12px;font-weight:600;background:${safe?'rgba(16,185,129,0.15)':'rgba(239,68,68,0.15)'};border:1px solid ${safe?'var(--green)':'var(--red)'};color:${safe?'var(--green2)':'var(--red2)'}">
+        ${safe ? '✓ SAFE STATE' : '✗ UNSAFE STATE'}
+      </div>
+      <span style="font-size:11px;color:var(--text3)">Available: ${available.map((v,i)=>`R${i}=${v}`).join(', ')}</span>
+    </div>
+    <div style="overflow-x:auto">
+      <table style="width:100%;border-collapse:collapse;font-size:11px;font-family:JetBrains Mono">
+        <thead>
+          <tr style="color:var(--text3)">
+            <th style="padding:5px 8px;text-align:left">Thread</th>
+            <th style="padding:5px 8px;text-align:center">Allocation</th>
+            <th style="padding:5px 8px;text-align:center">Max Need</th>
+            <th style="padding:5px 8px;text-align:center">Remaining</th>
+            <th style="padding:5px 8px;text-align:center">Can Run?</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${threads.slice(0,5).map(t => {
+            const alloc = resources.map(r => r.holder===t ? 1 : 0);
+            const maxNeed = resources.map((_,i) => Math.max(1, t.priority % 3));
+            const remaining = maxNeed.map((m,i) => Math.max(0, m - alloc[i]));
+            const canRun = remaining.every((r,i) => r <= available[i]);
+            return `<tr style="border-top:1px solid var(--border)">
+              <td style="padding:5px 8px;color:${COLORS[t.color].text}">${t.name}</td>
+              <td style="padding:5px 8px;text-align:center;color:var(--text2)">[${alloc.join(',')}]</td>
+              <td style="padding:5px 8px;text-align:center;color:var(--text2)">[${maxNeed.join(',')}]</td>
+              <td style="padding:5px 8px;text-align:center;color:var(--yellow2)">[${remaining.join(',')}]</td>
+              <td style="padding:5px 8px;text-align:center;color:${canRun?'var(--green2)':'var(--red2)'}">${canRun?'Yes':'No'}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function isSafeState() {
+  const available = resources.map(r => r.value);
+  const finished = new Array(threads.length).fill(false);
+  let progress = true;
+  while (progress) {
+    progress = false;
+    threads.forEach((t, i) => {
+      if (!finished[i]) {
+        const need = resources.map((_,ri) => Math.max(0, (t.priority % 3) - (resources[ri].holder===t ? 1 : 0)));
+        if (need.every((n,ri) => n <= available[ri])) {
+          finished[i] = true;
+          const alloc = resources.map((r,ri) => r.holder===t ? 1 : 0);
+          available.forEach((_, ri) => available[ri] += alloc[ri]);
+          progress = true;
+        }
+      }
+    });
+  }
+  return finished.every(f => f);
+}
+
+// ============================================================
+// LOGGING
+// ============================================================
+function addLog(msg, thread, type='info') {
+  const el = document.getElementById('eventLog');
+  const entry = document.createElement('div');
+  entry.className = `log-entry log-${type} fade-in`;
+  const col = thread ? COLORS[thread.color] : null;
+  entry.innerHTML = `
+    <span class="log-time">${String(tick).padStart(4,'0')}</span>
+    ${thread ? `<span class="log-thread-id" style="color:${col?.text}">[${thread.name}]</span>` : '<span class="log-thread-id" style="color:var(--text3)">[SYS]</span>'}
+    <span class="log-msg">${msg}</span>`;
+  el.appendChild(entry);
+  if (el.children.length > 100) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+}
+
+function logToDD(msg) {
+  const el = document.getElementById('ddLog');
+  if (!el) return;
+  const entry = document.createElement('div');
+  entry.className = 'log-entry log-deadlock fade-in';
+  entry.innerHTML = `<span class="log-time">${tick}</span><span class="log-msg">${msg}</span>`;
+  el.appendChild(entry);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ============================================================
+// UI CONTROLS
+// ============================================================
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  
+  if (name === 'deadlock') { drawWFG(); renderBankers(); }
+  if (name === 'sync') { renderResources(); renderMonitor(); }
+}
+
+function setAlgo(a) {
+  algo = a;
+  document.querySelectorAll('.algo-tab').forEach(t => t.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  const names = {rr:'Round Robin (RR)', fcfs:'First Come First Serve', sjf:'Shortest Job First', priority:'Priority Scheduling', mlfq:'MLFQ'};
+  document.getElementById('algoLabel').textContent = names[a];
+  addLog(`Algorithm changed to ${names[a]}`, null, 'info');
+}
+
+function algoName() {
+  const names = {rr:'RR', fcfs:'FCFS', sjf:'SJF', priority:'PRIO', mlfq:'MLFQ'};
+  return names[algo];
+}
+
+function addThread() {
+  const name = document.getElementById('newThreadName').value || 'T' + nextTid;
+  const prio = document.getElementById('newPriority').value;
+  const burst = document.getElementById('newBurst').value;
+  const color = document.getElementById('newColor').value;
+  const t = makeThread(name, prio, burst, color);
+  threads.push(t);
+  addLog(`Thread ${t.name} created (P=${prio}, Burst=${burst}ms)`, t, 'success');
+  document.getElementById('newThreadName').value = '';
+  renderAll();
+}
+
+function selectThread(tid) {
+  selectedThread = threads.find(t => t.tid === tid);
+  renderThreadList();
+}
+
+function showContextSwitch() {
+  const el = document.getElementById('ctxSwitch');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 600);
+}
+
+let speed = 5;
+document.getElementById('speedSlider').oninput = function() {
+  speed = parseInt(this.value);
+  document.getElementById('speedVal').textContent = speed + 'x';
+  if (running) {
+    clearInterval(intervalId);
+    intervalId = setInterval(simulationTick, Math.max(50, 600 - speed * 50));
+  }
+};
+
+function startSimulation() {
+  if (running) return;
+  running = true;
+  document.getElementById('btnStart').disabled = true;
+  document.getElementById('btnStop').disabled = false;
+  intervalId = setInterval(simulationTick, Math.max(50, 600 - speed * 50));
+  addLog('Simulation started', null, 'success');
+}
+
+function stopSimulation() {
+  running = false;
+  clearInterval(intervalId);
+  document.getElementById('btnStart').disabled = false;
+  document.getElementById('btnStop').disabled = true;
+  addLog('Simulation paused', null, 'warn');
+}
+
+function resetSimulation() {
+  stopSimulation();
+  initDefault();
+  document.getElementById('eventLog').innerHTML = '';
+  document.getElementById('ddLog') && (document.getElementById('ddLog').innerHTML = '');
+  addLog('Simulation reset', null, 'info');
+  renderAll();
+  renderResources();
+  renderPCBuffer();
+  renderMonitor();
+}
+
+function stepOnce() {
+  simulationTick();
+}
+
+// ============================================================
+// SCENARIOS
+// ============================================================
+function loadScenario(name) {
+  stopSimulation();
+  threads = [];
+  nextTid = 1;
+  resources = [];
+  
+  if (name === 'philosophers') {
+    for (let i = 0; i < 5; i++) {
+      const t = makeThread('P'+i, 5, 100, ['accent','green','purple','orange','pink'][i]);
+      threads.push(t);
+    }
+    resources = [
+      {id:0, name:'Fork 0', type:'mutex', value:1, max:1, waitQueue:[], holder:null},
+      {id:1, name:'Fork 1', type:'mutex', value:1, max:1, waitQueue:[], holder:null},
+      {id:2, name:'Fork 2', type:'mutex', value:1, max:1, waitQueue:[], holder:null},
+    ];
+    // Simulate deadlock: block multiple threads on same resource
+    setTimeout(() => {
+      threads[0].state = 'blocked'; threads[0].blockedOn = 0; resources[0].holder = threads[1]; resources[0].waitQueue.push(threads[0]);
+      threads[1].state = 'blocked'; threads[1].blockedOn = 1; resources[1].holder = threads[2]; resources[1].waitQueue.push(threads[1]);
+      threads[2].state = 'blocked'; threads[2].blockedOn = 2; resources[2].holder = threads[0]; resources[2].waitQueue.push(threads[2]);
+      addLog('Dining Philosophers: circular wait established', null, 'error');
+    }, 2000);
+    addLog('Loaded: Dining Philosophers scenario', null, 'info');
+  }
+  else if (name === 'producerconsumer') {
+    threads = [
+      makeThread('PROD1', 6, 200, 'green'),
+      makeThread('PROD2', 5, 180, 'cyan'),
+      makeThread('CONS1', 7, 200, 'accent'),
+      makeThread('CONS2', 4, 160, 'purple'),
+    ];
+    resources = [
+      {id:0, name:'empty slots', type:'semaphore', value:8, max:8, waitQueue:[], holder:null},
+      {id:1, name:'filled slots', type:'semaphore', value:0, max:8, waitQueue:[], holder:null},
+      {id:2, name:'Mutex',       type:'mutex',     value:1, max:1, waitQueue:[], holder:null},
+    ];
+    addLog('Loaded: Producer-Consumer scenario', null, 'info');
+  }
+  else if (name === 'readerswriters') {
+    threads = [
+      makeThread('RDR1', 5, 80,  'accent'),
+      makeThread('RDR2', 5, 70,  'cyan'),
+      makeThread('WRT1', 8, 120, 'red'),
+      makeThread('WRT2', 7, 100, 'orange'),
+    ];
+    resources = [
+      {id:0, name:'DB Resource', type:'semaphore', value:3, max:3, waitQueue:[], holder:null},
+      {id:1, name:'Write Lock',  type:'mutex',     value:1, max:1, waitQueue:[], holder:null},
+    ];
+    addLog('Loaded: Readers-Writers scenario', null, 'info');
+  }
+  else if (name === 'bankersalgo') {
+    threads = [
+      makeThread('P0', 3, 100, 'accent'),
+      makeThread('P1', 5, 80,  'green'),
+      makeThread('P2', 7, 60,  'purple'),
+      makeThread('P3', 4, 90,  'orange'),
+    ];
+    resources = [
+      {id:0, name:'R0', type:'semaphore', value:3, max:10, waitQueue:[], holder:null},
+      {id:1, name:'R1', type:'semaphore', value:2, max:5,  waitQueue:[], holder:null},
+      {id:2, name:'R2', type:'semaphore', value:2, max:7,  waitQueue:[], holder:null},
+    ];
+    addLog("Loaded: Banker's Algorithm scenario", null, 'info');
+  }
+  
+  ganttHistory = [];
+  tick = 0;
+  contextSwitches = 0;
+  runningThread = null;
+  deadlockDetected = false;
+  pcBuffer = Array(8).fill(null);
+  pcHead = 0; pcTail = 0; pcCount = 0;
+  csCount = 0; csViolations = 0;
+  csOccupants = []; mutexHolder = null;
+  document.getElementById('deadlockAlert').classList.remove('show');
+  document.getElementById('deadlockBadge').classList.remove('show');
+  
+  renderAll();
+  renderResources();
+  renderPCBuffer();
+  renderMonitor();
+}
+
+// ============================================================
+// INIT
+// ============================================================
+addLog('Multithreading Simulator initialized', null, 'info');
+addLog('Select an algorithm or load a scenario to begin', null, 'info');
+renderAll();
+renderResources();
+renderPCBuffer();
+renderMonitor();
+
+// Initialize CPU cores
+function initCPUCores() {
+  const el = document.getElementById('cpuCores');
+  el.innerHTML = `
+    <div class="cpu-core idle"><div class="cpu-core-label">Core 0</div><div class="cpu-core-thread">—</div></div>
+    <div class="cpu-core idle"><div class="cpu-core-label">Core 1</div><div class="cpu-core-thread">—</div></div>`;
+}
+initCPUCores();
+
+// WFG initial draw
+setTimeout(() => { drawWFG(); }, 100);
+</script>
+</body>
+</html>
